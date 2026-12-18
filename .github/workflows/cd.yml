@@ -3,7 +3,7 @@ name: Continuous Deployment to AWS EC2
 
 on:
   workflow_run:
-    workflows: ["Docker CI/CD"]
+    workflows: ["Docker Image CI"]
     branches: [main]
     types: [completed]
 
@@ -30,7 +30,7 @@ jobs:
 
             echo "Pulling latest image..."
 
-            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/employee-management:latest
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/my-protofolio-web:latest
 
             echo "Stopping old container..."
 
@@ -43,7 +43,7 @@ jobs:
               --name website \
               --restart unless-stopped \
               -p 5005:5005 \
-              ${{ secrets.DOCKERHUB_USERNAME }}/employee-management:latest
+              ${{ secrets.DOCKERHUB_USERNAME }}/my-protofolio-web:latest
 
             sleep 5
 
