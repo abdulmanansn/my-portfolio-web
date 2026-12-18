@@ -1,0 +1,43 @@
+
+name: Continuous Deployment to AWS EC2
+
+on:
+  workflow_run:
+    workflows: ["Docker CI/CD"]
+    branches: [main]
+    types:
+      - completed
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to Red Hat EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            echo "Starting deployment..."
+
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login \
+              -u "${{ secrets.DOCKERHUB_USERNAME }}" \
+              --password-stdin
+
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/employee-management:latest
+
+            docker stop website || true
+            docker rm website || true
+
+            docker run -d \
+              --name website \
+              --restart unless-stopped \
+              -p 80:3000 \
+              ${{ secrets.DOCKERHUB_USERNAME }}/employee-management:latest
+
+            docker image prune -f
+
+            echo "Deployment completed!"
